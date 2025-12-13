@@ -26,35 +26,56 @@ class RegisterActivity : AppCompatActivity() {
     
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        binding = ActivityRegisterBinding.inflate(layoutInflater)
-        setContentView(binding.root)
         
-        setupObservers()
-        setupClickListeners()
+        try {
+            binding = ActivityRegisterBinding.inflate(layoutInflater)
+            setContentView(binding.root)
+            
+            setupObservers()
+            setupClickListeners()
+        } catch (e: Exception) {
+            e.printStackTrace()
+            Toast.makeText(this, "App initialization error. Please restart.", Toast.LENGTH_LONG).show()
+            finish()
+        }
     }
     
     private fun setupObservers() {
         lifecycleScope.launch {
-            viewModel.registerState.collect { state ->
-                when (state) {
-                    is AuthViewModel.AuthState.Loading -> {
-                        binding.progressBar.visibility = android.view.View.VISIBLE
-                        binding.btnRegister.isEnabled = false
-                    }
-                    is AuthViewModel.AuthState.Success -> {
+            try {
+                viewModel.registerState.collect { state ->
+                    try {
+                        when (state) {
+                            is AuthViewModel.AuthState.Loading -> {
+                                binding.progressBar.visibility = android.view.View.VISIBLE
+                                binding.btnRegister.isEnabled = false
+                            }
+                            is AuthViewModel.AuthState.Success -> {
+                                binding.progressBar.visibility = android.view.View.GONE
+                                binding.btnRegister.isEnabled = true
+                                Toast.makeText(this@RegisterActivity, "Registration successful", Toast.LENGTH_SHORT).show()
+                                startActivity(Intent(this@RegisterActivity, MainActivity::class.java))
+                                finish()
+                            }
+                            is AuthViewModel.AuthState.Error -> {
+                                binding.progressBar.visibility = android.view.View.GONE
+                                binding.btnRegister.isEnabled = true
+                                Toast.makeText(this@RegisterActivity, state.message, Toast.LENGTH_LONG).show()
+                            }
+                            else -> {}
+                        }
+                    } catch (e: Exception) {
+                        e.printStackTrace()
                         binding.progressBar.visibility = android.view.View.GONE
                         binding.btnRegister.isEnabled = true
-                        Toast.makeText(this@RegisterActivity, "Registration successful", Toast.LENGTH_SHORT).show()
-                        startActivity(Intent(this@RegisterActivity, MainActivity::class.java))
-                        finish()
+                        Toast.makeText(this@RegisterActivity, "Error: ${e.message}", Toast.LENGTH_LONG).show()
                     }
-                    is AuthViewModel.AuthState.Error -> {
-                        binding.progressBar.visibility = android.view.View.GONE
-                        binding.btnRegister.isEnabled = true
-                        Toast.makeText(this@RegisterActivity, state.message, Toast.LENGTH_LONG).show()
-                    }
-                    else -> {}
                 }
+            } catch (e: Exception) {
+                e.printStackTrace()
+                binding.progressBar.visibility = android.view.View.GONE
+                binding.btnRegister.isEnabled = true
+                Toast.makeText(this@RegisterActivity, "Error observing registration state: ${e.message}", Toast.LENGTH_LONG).show()
             }
         }
     }

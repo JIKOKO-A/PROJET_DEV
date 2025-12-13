@@ -223,9 +223,11 @@ class ProductController extends Controller
                 continue;
             }
             
-            // If it's already a URL, keep it
+            // If it's already a URL, keep it (but normalize for Android)
             if (filter_var($image, FILTER_VALIDATE_URL)) {
-                $processed[] = $image;
+                // Normalize URL to use 10.0.2.2 for Android emulator compatibility
+                $normalized = $this->normalizeImageUrl($image);
+                $processed[] = $normalized;
                 continue;
             }
             
@@ -234,24 +236,64 @@ class ProductController extends Controller
                 $extension = $matches[1];
                 $imageData = base64_decode($matches[2]);
                 
-                if ($imageData !== false) {
+                if ($imageData !== false && !empty($imageData)) {
                     $filename = 'products/' . Str::random(40) . '.' . $extension;
-                    Storage::disk('public')->put($filename, $imageData);
-                    $url = Storage::url($filename);
-                    // Ensure absolute URL
-                    if (!filter_var($url, FILTER_VALIDATE_URL)) {
-                        $url = url($url);
+                    
+                    // Save the file
+                    $saved = Storage::disk('public')->put($filename, $imageData);
+                    
+                    if ($saved) {
+                        // Generate URL - use 10.0.2.2 for Android emulator
+                        $relativePath = Storage::url($filename);
+                        $url = $this->generateImageUrl($relativePath);
+                        $processed[] = $url;
+                    } else {
+                        \Log::error("Failed to save image file: $filename");
                     }
-                    $processed[] = $url;
+                } else {
+                    \Log::error("Failed to decode base64 image data");
                 }
             } else {
                 // If it's a local URI (from Android), try to handle it
                 // For now, just skip invalid formats
+                \Log::warning("Invalid image format: " . substr($image, 0, 50));
                 continue;
             }
         }
         
         return $processed;
+    }
+    
+    /**
+     * Generate image URL that works for Android emulator
+     * Uses 10.0.2.2 instead of localhost/127.0.0.1
+     */
+    private function generateImageUrl(string $relativePath): string
+    {
+        // Remove leading slash if present
+        $relativePath = ltrim($relativePath, '/');
+        
+        // Get base URL from config or use default
+        $baseUrl = config('app.url', 'http://localhost:8000');
+        
+        // Replace localhost/127.0.0.1 with 10.0.2.2 for Android emulator
+        $baseUrl = preg_replace('/https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?/', 'http://10.0.2.2$2', $baseUrl);
+        
+        // Ensure base URL doesn't end with slash
+        $baseUrl = rtrim($baseUrl, '/');
+        
+        return "$baseUrl/$relativePath";
+    }
+    
+    /**
+     * Normalize existing image URL for Android emulator
+     */
+    private function normalizeImageUrl(string $url): string
+    {
+        // Replace localhost/127.0.0.1 with 10.0.2.2 for Android emulator
+        $normalized = preg_replace('/https?:\/\/(localhost|127\.0\.0\.1)(:\d+)/', 'http://10.0.2.2$2', $url);
+        
+        return $normalized;
     }
 }
 

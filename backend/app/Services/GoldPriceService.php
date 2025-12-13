@@ -191,8 +191,10 @@ class GoldPriceService
 
     /**
      * Calculate gold value
+     * Size affects the price: larger sizes require more material and complexity
+     * Base size is 7 (average ring size), each size up/down adds/subtracts 2% to the price
      */
-    public function calculateValue(float $weightGrams, string $purity, float $makingChargesPercent = 10, string $currency = 'MAD'): array
+    public function calculateValue(float $weightGrams, string $purity, float $makingChargesPercent = 10, string $currency = 'MAD', ?float $size = null): array
     {
         $goldPrice = GoldPrice::where('purity', $purity)
             ->where('currency', $currency)
@@ -204,10 +206,26 @@ class GoldPriceService
 
         $pricePerGram = (float) $goldPrice->price_per_gram;
         $pureGoldValue = $weightGrams * $pricePerGram;
-        $makingCharges = $pureGoldValue * ($makingChargesPercent / 100);
-        $totalValue = $pureGoldValue + $makingCharges;
+        
+        // Calculate size multiplier if size is provided
+        $sizeMultiplier = 1.0;
+        if ($size !== null && $size > 0) {
+            // Base size is 7 (average ring size)
+            // Each size difference adds/subtracts 2% to the price
+            $baseSize = 7.0;
+            $sizeFactor = 0.02; // 2% per size
+            $sizeDifference = $size - $baseSize;
+            $sizeMultiplier = 1.0 + ($sizeDifference * $sizeFactor);
+            // Ensure multiplier is reasonable (between 0.5 and 2.0)
+            $sizeMultiplier = max(0.5, min(2.0, $sizeMultiplier));
+        }
+        
+        // Apply size multiplier to pure gold value
+        $adjustedGoldValue = $pureGoldValue * $sizeMultiplier;
+        $makingCharges = $adjustedGoldValue * ($makingChargesPercent / 100);
+        $totalValue = $adjustedGoldValue + $makingCharges;
 
-        return [
+        $result = [
             'weight_grams' => $weightGrams,
             'purity' => $purity,
             'price_per_gram' => $pricePerGram,
@@ -217,6 +235,15 @@ class GoldPriceService
             'total_value' => round($totalValue, 2),
             'currency' => $currency,
         ];
+        
+        // Add size information if provided
+        if ($size !== null && $size > 0) {
+            $result['size'] = $size;
+            $result['size_multiplier'] = round($sizeMultiplier, 4);
+            $result['adjusted_gold_value'] = round($adjustedGoldValue, 2);
+        }
+        
+        return $result;
     }
 }
 

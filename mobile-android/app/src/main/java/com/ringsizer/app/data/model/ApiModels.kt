@@ -65,7 +65,8 @@ data class PriceCalculationRequest(
     @SerializedName("weight_grams") val weightGrams: Double,
     val purity: String,
     @SerializedName("making_charges_percent") val makingChargesPercent: Double = 10.0,
-    val currency: String = "USD"
+    val currency: String = "MAD",
+    val size: Double? = null
 )
 
 data class PriceCalculationResponse(
@@ -81,7 +82,10 @@ data class PriceCalculationData(
     @SerializedName("making_charges_percent") val makingChargesPercent: Double,
     @SerializedName("making_charges") val makingCharges: Double,
     @SerializedName("total_value") val totalValue: Double,
-    val currency: String
+    val currency: String,
+    val size: Double? = null,
+    @SerializedName("size_multiplier") val sizeMultiplier: Double? = null,
+    @SerializedName("adjusted_gold_value") val adjustedGoldValue: Double? = null
 )
 
 // Measurement Models

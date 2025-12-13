@@ -67,7 +67,8 @@ class GoldController extends Controller
                 $validated['weight_grams'],
                 $validated['purity'],
                 $validated['making_charges_percent'] ?? 10,
-                $validated['currency'] ?? 'MAD'
+                $validated['currency'] ?? 'MAD',
+                $validated['size'] ?? null
             );
 
             return response()->json([

@@ -23,11 +23,47 @@ class AuthRepository(
                         preferenceManager.saveAuthToken(token)
                         ApiService.setAuthToken(token)
                     }
+                    authResponse.user?.let { user ->
+                        preferenceManager.saveUser(user)
+                    }
                     Result.success(authResponse)
                 } else {
-                    Result.failure(Exception("Registration failed"))
+                    // Try to parse error message from response
+                    val errorMessage = try {
+                        val errorBody = response.errorBody()
+                        if (errorBody != null) {
+                            val errorString = errorBody.string()
+                            if (errorString.isNotEmpty()) {
+                                try {
+                                    // Try to extract error message from JSON
+                                    val json = org.json.JSONObject(errorString)
+                                    json.optJSONObject("errors")?.let { errors ->
+                                        errors.keys().asSequence().firstOrNull()?.let { key ->
+                                            errors.getJSONArray(key)?.getString(0)
+                                        }
+                                    } ?: json.optString("message", "Registration failed: ${response.code()}")
+                                } catch (e: org.json.JSONException) {
+                                    // If not JSON, return the raw error string or default message
+                                    if (errorString.length > 200) {
+                                        "Registration failed: ${response.code()}"
+                                    } else {
+                                        errorString
+                                    }
+                                }
+                            } else {
+                                "Registration failed: ${response.code()}"
+                            }
+                        } else {
+                            "Registration failed: ${response.code()}"
+                        }
+                    } catch (e: Exception) {
+                        android.util.Log.e("AuthRepository", "Error parsing error body", e)
+                        "Registration failed: ${response.code()}"
+                    }
+                    Result.failure(Exception(errorMessage))
                 }
             } catch (e: Exception) {
+                android.util.Log.e("AuthRepository", "Registration error", e)
                 Result.failure(e)
             }
         }

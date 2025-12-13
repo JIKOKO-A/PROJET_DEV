@@ -18,6 +18,7 @@ class CalculatePriceRequest extends FormRequest
             'purity' => 'required|in:24k,22k,18k,14k',
             'making_charges_percent' => 'sometimes|numeric|min:0|max:50',
             'currency' => 'sometimes|string|in:USD,EUR,MAD',
+            'size' => 'sometimes|numeric|min:0',
         ];
     }
 }

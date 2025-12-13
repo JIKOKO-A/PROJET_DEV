@@ -31,6 +31,11 @@
         </activity>
         
         <activity
+            android:name=".ui.auth.RegisterActivity"
+            android:exported="false"
+            android:theme="@style/Theme.RingSizer" />
+        
+        <activity
             android:name=".ui.main.MainActivity"
             android:exported="false"
             android:theme="@style/Theme.RingSizer" />

@@ -1,6 +1,7 @@
 package com.ringsizer.app.ui.gold
 
 import android.os.Bundle
+import android.text.TextWatcher
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
@@ -94,6 +95,24 @@ class GoldCalculatorActivity : AppCompatActivity() {
                 calculatePrice()
             }
         }
+        
+        // Recalculate when size changes
+        binding.etSize.setOnFocusChangeListener { _, hasFocus ->
+            if (!hasFocus && binding.etWeight.text.toString().isNotEmpty()) {
+                calculatePrice()
+            }
+        }
+        
+        // Also recalculate on text change (for real-time updates)
+        binding.etSize.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
+            override fun afterTextChanged(s: android.text.Editable?) {
+                if (binding.etWeight.text.toString().isNotEmpty()) {
+                    calculatePrice()
+                }
+            }
+        })
     }
     
     private fun loadGoldPrices() {
@@ -280,13 +299,18 @@ class GoldCalculatorActivity : AppCompatActivity() {
         
         val makingChargesPercent = binding.sliderMakingCharges.value.toDouble()
         
+        // Get size if provided (optional)
+        val sizeStr = binding.etSize.text.toString()
+        val size = sizeStr.toDoubleOrNull()?.takeIf { it > 0 }
+        
         lifecycleScope.launch {
             try {
                 val request = PriceCalculationRequest(
                     weightGrams = weight,
                     purity = purity,
                     makingChargesPercent = makingChargesPercent,
-                    currency = selectedCurrency
+                    currency = selectedCurrency,
+                    size = size
                 )
                 
                 val response = ApiService.api.calculatePrice(request)
@@ -316,9 +340,25 @@ class GoldCalculatorActivity : AppCompatActivity() {
         binding.tvResult.visibility = android.view.View.VISIBLE
         val currencyFormat = getCurrencyFormat(calculation.currency)
         binding.tvTotalValue.text = currencyFormat.format(calculation.totalValue)
-        binding.tvPureGoldValue.text = "Pure Gold: ${currencyFormat.format(calculation.pureGoldValue)}"
+        
+        // Show adjusted gold value if size was used, otherwise show pure gold value
+        val goldValueToShow = calculation.adjustedGoldValue ?: calculation.pureGoldValue
+        binding.tvPureGoldValue.text = if (calculation.size != null && calculation.sizeMultiplier != null) {
+            "Gold Value (Size ${calculation.size}): ${currencyFormat.format(goldValueToShow)}"
+        } else {
+            "Pure Gold: ${currencyFormat.format(calculation.pureGoldValue)}"
+        }
+        
         binding.tvMakingChargesAmount.text = "Making Charges: ${currencyFormat.format(calculation.makingCharges)}"
         binding.tvPricePerGram.text = "Price/Gram: ${currencyFormat.format(calculation.pricePerGram)}"
+        
+        // Show size multiplier info if available
+        if (calculation.size != null && calculation.sizeMultiplier != null) {
+            val multiplierPercent = ((calculation.sizeMultiplier - 1.0) * 100).let {
+                if (it >= 0) "+${String.format("%.1f", it)}%" else String.format("%.1f", it) + "%"
+            }
+            // You could add a TextView to show this, or include it in the existing text
+        }
     }
     
     override fun onSupportNavigateUp(): Boolean {
