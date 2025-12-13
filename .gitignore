@@ -1,0 +1,48 @@
+# Root level gitignore
+
+# Backend
+backend/.env
+backend/vendor/
+backend/storage/logs/*
+backend/storage/framework/cache/*
+backend/storage/framework/sessions/*
+backend/storage/framework/views/*
+backend/storage/app/public/*
+!backend/storage/app/public/.gitkeep
+backend/bootstrap/cache/*
+!backend/bootstrap/cache/.gitkeep
+backend/.phpunit.result.cache
+
+# Frontend
+mobile-android/.gradle/
+mobile-android/build/
+mobile-android/.idea/
+mobile-android/local.properties
+mobile-android/*.iml
+mobile-android/.externalNativeBuild/
+mobile-android/.cxx/
+mobile-android/app/build/
+mobile-android/.DS_Store
+
+# General
+.DS_Store
+Thumbs.db
+*.log
+*.swp
+*.swo
+*~
+
+# IDE
+.vscode/
+.idea/
+*.iml
+
+# OS
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
